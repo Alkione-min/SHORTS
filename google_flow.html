@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Flow 방산 영상 프롬프트 빌더 | 한화시스템 · 한화에어로스페이스</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#0b0f19',
+              900: '#131b2e',
+              800: '#1c2742',
+              700: '#273558',
+            },
+            hanwha: {
+              DEFAULT: '#f37321',
+              hover: '#e06214',
+              soft: 'rgba(243, 115, 33, 0.14)',
+            },
+            tactical: {
+              cyan: '#38bdf8',
+              cyanSoft: 'rgba(56, 189, 248, 0.12)',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar for dark defense UI */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #273558;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4f82;
+    }
+  </style>
+</head>
+<body class="bg-navy-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-hanwha/30 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div class="bg-navy-800 border border-hanwha/60 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+      <svg class="w-4 h-4 text-hanwha shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastMessage">복사되었습니다.</span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-navy-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-hanwha to-orange-600 flex items-center justify-center shadow-lg shadow-hanwha/20 shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Google Flow 방산 영상 프롬프트 빌더</h1>
+          <p class="text-xs sm:text-sm text-slate-400">30초~1분 모듈형 시네마틱 영상 제작용</p>
+        </div>
+      </div>
+
+      <!-- Fixed Brand & Safe Zone Status -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-navy-800 border border-slate-700/80 text-xs font-semibold text-slate-200" title="방산 브랜드는 고정되어 있습니다.">
+          <svg class="w-3.5 h-3.5 text-hanwha shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span>한화시스템 / 한화에어로스페이스</span>
+          <span class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">고정</span>
+        </div>
+
+        <div id="safeZoneBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors">
+          <span id="safeZoneDot" class="w-2 h-2 rounded-full"></span>
+          <span id="safeZoneText">좌측 상단 한화 로고 여백(Safe Zone) 확보 ON</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- LEFT COLUMN: Input Controls -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- 1. 순서 선택 (Part Selection) -->
+        <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-hanwha/15 text-hanwha flex items-center justify-center text-xs font-bold">1</span>
+              순서 선택 (파트 편성)
+            </h2>
+            <span class="text-xs text-slate-400">로고 여백 자동 연동</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5" id="partOptions">
+            <button type="button" data-part="인트로" class="part-btn px-3 py-2.5 rounded-xl border text-sm font-semibold transition-all cursor-pointer">
+              인트로
+            </button>
+            <button type="button" data-part="본영상" class="part-btn px-3 py-2.5 rounded-xl border text-sm font-semibold transition-all cursor-pointer">
+              본영상
+            </button>
+            <button type="button" data-part="엔딩" class="part-btn px-3 py-2.5 rounded-xl border text-sm font-semibold transition-all cursor-pointer">
+              엔딩
+            </button>
+          </div>
+
+          <!-- Conditional Intro/Ending Scene Box -->
+          <div id="introEndingBox" class="hidden mt-4 p-4 rounded-xl bg-tactical-cyanSoft border border-tactical-cyan/30">
+            <label for="introEndingScene" class="block text-xs font-semibold text-tactical-cyan mb-2">
+              인트로/엔딩에 넣고 싶은 핵심 장면은 무엇인가요?
+            </label>
+            <input
+              type="text"
+              id="introEndingScene"
+              placeholder="예: 어두운 우주 궤도에서 한반도로 줌인하며 빛의 네트워크가 하나로 연결되는 장면"
+              class="w-full rounded-lg bg-navy-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-tactical-cyan focus:ring-1 focus:ring-tactical-cyan"
+            />
+          </div>
+        </section>
+
+        <!-- 2. 주제 선택 (Topic Selection) -->
+        <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-hanwha/15 text-hanwha flex items-center justify-center text-xs font-bold">2</span>
+              주제 선택
+            </h2>
+            <span class="text-xs text-slate-400">구도 선택지 자동 변경</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="topicOptions">
+            <!-- Populated by JS -->
+          </div>
+
+          <div id="customTopicWrapper" class="hidden mt-3">
+            <input
+              type="text"
+              id="customTopicInput"
+              placeholder="원하는 주제를 직접 입력하세요 (예: 차세대 유무인 복합전투체계 MUM-T)"
+              class="w-full rounded-xl bg-navy-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-hanwha focus:ring-1 focus:ring-hanwha"
+            />
+          </div>
+        </section>
+
+        <!-- 3. 목적 선택 (Purpose Selection) -->
+        <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2 mb-3">
+            <span class="w-6 h-6 rounded-md bg-hanwha/15 text-hanwha flex items-center justify-center text-xs font-bold">3</span>
+            목적 선택
+          </h2>
+
+          <div class="flex flex-wrap gap-2" id="purposeOptions">
+            <!-- Populated by JS -->
+          </div>
+
+          <div id="customPurposeWrapper" class="hidden mt-3">
+            <input
+              type="text"
+              id="customPurposeInput"
+              placeholder="영상의 목적을 직접 입력하세요 (예: 글로벌 방산 전시회 메인 부스 상영용)"
+              class="w-full rounded-xl bg-navy-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-hanwha focus:ring-1 focus:ring-hanwha"
+            />
+          </div>
+        </section>
+
+        <!-- 4. 모듈형 전환 스타일 (Modular Transition Hook) -->
+        <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-hanwha/15 text-hanwha flex items-center justify-center text-xs font-bold">4</span>
+              모듈형 전환 스타일
+            </h2>
+            <span class="text-xs text-tactical-cyan">순서 변경 시에도 자연스럽게 연결</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="transitionOptions">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- 5. 구도 선택 (Dynamic Multi-Select with Ordering) -->
+        <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-hanwha/15 text-hanwha flex items-center justify-center text-xs font-bold">5</span>
+              구도 선택 <span class="text-xs font-normal text-slate-400">(다중 선택 · 순서 지정)</span>
+            </h2>
+            <span id="currentTopicLabel" class="text-xs px-2.5 py-1 rounded-full bg-navy-800 border border-slate-700 text-tactical-cyan font-medium"></span>
+          </div>
+
+          <p class="text-xs text-slate-400 mb-3">원하는 구도를 클릭하면 순서대로 번호(1 → 2 → 3)가 부여됩니다.</p>
+
+          <!-- Available Compositions for Selected Topic -->
+          <div id="compositionOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <!-- Selected Sequence List -->
+          <div class="rounded-xl bg-navy-950/90 border border-slate-800 p-3.5">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-semibold text-slate-300">선택된 구도 순서 (<span id="selectedCompCount">0</span>개)</span>
+              <button type="button" id="clearCompBtn" class="text-xs text-slate-400 hover:text-red-400 transition-colors cursor-pointer">
+                전체 해제
+              </button>
+            </div>
+            <div id="selectedCompList" class="space-y-2">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. 장면 구상 & 추가 사항 -->
+        <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <span class="w-6 h-6 rounded-md bg-hanwha/15 text-hanwha flex items-center justify-center text-xs font-bold">6</span>
+            장면 구상 및 추가 사항
+          </h2>
+
+          <div>
+            <label for="sceneDescription" class="block text-xs font-semibold text-slate-300 mb-1.5">장면 구상</label>
+            <textarea
+              id="sceneDescription"
+              rows="3"
+              placeholder="구체적인 피사체, 움직임, 전장 상황 등을 자유롭게 작성하세요. (예: 야간 해상 작전 중 이지스함과 무인정찰기가 실시간 표적 데이터를 공유하며 궤적을 형성하는 모습)"
+              class="w-full rounded-xl bg-navy-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-hanwha focus:ring-1 focus:ring-hanwha resize-y"
+            ></textarea>
+          </div>
+
+          <div>
+            <label for="additionalNotes" class="block text-xs font-semibold text-slate-300 mb-1.5">넣고 싶은 추가 사항</label>
+            <textarea
+              id="additionalNotes"
+              rows="2"
+              placeholder="시간대(새벽/야간), 날씨, 자막 여백, 제외할 요소 등을 입력하세요. (예: 하단 자막 공간 확보, 과도한 폭발 효과 제외, 현실적인 군사 장비 디테일 유지)"
+              class="w-full rounded-xl bg-navy-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-hanwha focus:ring-1 focus:ring-hanwha resize-y"
+            ></textarea>
+          </div>
+        </section>
+
+        <!-- 7. 한국어 TTS (음성 일관성 고정) 세팅 -->
+        <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-hanwha/15 text-hanwha flex items-center justify-center text-xs font-bold">7</span>
+              한국어 TTS (음성 일관성 고정) 세팅
+            </h2>
+
+            <!-- Toggle Switch -->
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <span class="text-xs font-medium text-slate-300">한국어 내레이션(TTS) 프롬프트 포함</span>
+              <div class="relative">
+                <input type="checkbox" id="ttsToggle" class="sr-only peer" checked />
+                <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:bg-hanwha transition-colors"></div>
+                <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-5"></div>
+              </div>
+            </label>
+          </div>
+
+          <div id="ttsConfigArea" class="space-y-4">
+            <!-- Fixed Language & Gender -->
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-950 border border-slate-700 text-xs font-semibold text-tactical-cyan">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+                </svg>
+                <span>언어 고정: 한국어 (Korean / ko-KR)</span>
+              </div>
+
+              <div class="inline-flex rounded-lg bg-navy-950 border border-slate-700 p-0.5" id="genderOptions">
+                <button type="button" data-gender="남성" class="gender-btn px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer">남성 (Male)</button>
+                <button type="button" data-gender="여성" class="gender-btn px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer">여성 (Female)</button>
+              </div>
+            </div>
+
+            <!-- Voice Tone Cards -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-2">보이스 톤 선택 (모든 클립 동일 화자 유지)</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="toneOptions">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Narration Script & Preview -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="ttsScript" class="text-xs font-semibold text-slate-300">한국어 내레이션 대본</label>
+                <span id="ttsDurationBadge" class="text-xs font-mono text-tactical-cyan bg-tactical-cyanSoft px-2 py-0.5 rounded-md">예상 소요: 0.0초</span>
+              </div>
+              <textarea
+                id="ttsScript"
+                rows="2"
+                placeholder="해당 클립(5~8초)에 들어갈 한국어 내레이션을 입력하세요. (예: 초연결 AI 기반 다영역 센서융합으로, 미래 전장의 모든 위협을 실시간으로 통합 통제합니다.)"
+                class="w-full rounded-xl bg-navy-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-hanwha focus:ring-1 focus:ring-hanwha resize-y"
+              ></textarea>
+
+              <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                <button type="button" id="previewTtsBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 border border-slate-600 text-xs font-semibold text-white transition-colors cursor-pointer">
+                  <svg class="w-3.5 h-3.5 text-hanwha" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  음성 미리듣기
+                </button>
+                <button type="button" id="stopTtsBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-navy-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 transition-colors cursor-pointer">
+                  <svg class="w-3.5 h-3.5 text-slate-400" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M6 6h12v12H6z" />
+                  </svg>
+                  정지
+                </button>
+                <span id="ttsStatusMsg" class="text-xs text-slate-400 ml-1"></span>
+              </div>
+            </div>
+          </div>
+
+          <div id="ttsOffNotice" class="hidden rounded-xl bg-navy-950 border border-slate-800 p-3.5 text-xs text-slate-400">
+            내레이션이 꺼져 있습니다. 영문 프롬프트에는 <strong class="text-slate-200">웅장한 배경음 및 하이테크 효과음(SFX) 전용</strong> 지시만 포함됩니다.
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Sticky Dual Output Panel -->
+      <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
+
+        <!-- Action Bar -->
+        <div class="flex items-center gap-2.5">
+          <button type="button" id="generateBtn" class="flex-1 py-3 px-4 rounded-xl bg-hanwha hover:bg-hanwha-hover text-white font-bold text-sm shadow-lg shadow-hanwha/25 transition-all flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            프롬프트 생성 / 갱신
+          </button>
+          <button type="button" id="resetBtn" class="py-3 px-4 rounded-xl bg-navy-800 hover:bg-navy-700 border border-slate-700 text-slate-300 hover:text-white font-semibold text-sm transition-colors cursor-pointer">
+            전체 초기화
+          </button>
+        </div>
+
+        <!-- Output 1: Google Flow English Prompt -->
+        <div class="bg-navy-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+          <div class="px-4 py-3 bg-navy-800/70 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-hanwha"></span>
+              <h3 class="text-xs sm:text-sm font-bold text-white">Google Flow 영문 프롬프트</h3>
+            </div>
+            <button type="button" id="copyEnBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-hanwha/15 hover:bg-hanwha text-hanwha hover:text-white border border-hanwha/40 text-xs font-semibold transition-all cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              영문 복사
+            </button>
+          </div>
+          <div class="p-4">
+            <textarea
+              id="enOutput"
+              readonly
+              rows="14"
+              class="w-full bg-navy-950 border border-slate-800 rounded-xl p-3.5 text-xs sm:text-[13px] leading-relaxed font-mono text-slate-200 focus:outline-none resize-y"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Output 2: Korean Keyword Summary -->
+        <div class="bg-navy-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+          <div class="px-4 py-3 bg-navy-800/70 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-tactical-cyan"></span>
+              <h3 class="text-xs sm:text-sm font-bold text-white">한국어 키워드 요약본</h3>
+            </div>
+            <button type="button" id="copyKrBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tactical-cyanSoft hover:bg-tactical-cyan text-tactical-cyan hover:text-navy-950 border border-tactical-cyan/40 text-xs font-semibold transition-all cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              요약 복사
+            </button>
+          </div>
+          <div class="p-4">
+            <textarea
+              id="krOutput"
+              readonly
+              rows="9"
+              class="w-full bg-navy-950 border border-slate-800 rounded-xl p-3.5 text-xs sm:text-[13px] leading-relaxed text-slate-200 focus:outline-none resize-y"
+            ></textarea>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Red Warning Banner -->
+  <footer class="mt-8 border-t border-red-500/30 bg-red-950/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center">
+      <p class="text-sm sm:text-base font-bold text-red-500 tracking-tight">
+        ※ 레퍼런스 이미지, 한화 로고 파일 및 참고자료는 Google Flow에 직접 따로 업로드해 주세요.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      // --- Data Definitions ---
+      const TOPICS = [
+        {
+          id: 'c5isr',
+          label: 'AI 기반 다영역 C5ISR / 센서융합',
+          en: 'AI-driven Multi-Domain C5ISR and Real-time Sensor Fusion across land, sea, and air'
+        },
+        {
+          id: 'ew_cuas',
+          label: '전자전 / SIGINT와 대드론 통합 대응',
+          en: 'Electronic Warfare (EW), SIGINT, and Integrated Counter-UAS (Anti-Drone) Defense System'
+        },
+        {
+          id: 'space_isr',
+          label: '우주 ISR (SAR 군집위성)',
+          en: 'Space ISR featuring SAR Micro-Satellite Constellation in Low Earth Orbit'
+        },
+        {
+          id: 'intro_ending',
+          label: '인트로 / 엔딩 장면',
+          en: 'Cinematic Defense Brand Intro / Ending Sequence'
+        },
+        {
+          id: 'custom',
+          label: '자유 입력',
+          en: ''
+        }
+      ];
+
+      const PURPOSES = [
+        { id: 'tech', label: '기술 홍보', en: 'cutting-edge defense technology promotion highlighting precision engineering and tactical superiority' },
+        { id: 'brand', label: '브랜드 인지도', en: 'global defense brand awareness emphasizing grand scale, trust, and future vision' },
+        { id: 'next_biz', label: '차기 사업 홍보', en: 'next-generation defense program promotion showcasing future battlefield readiness' },
+        { id: 'biz_intro', label: '사업 소개', en: 'comprehensive defense business overview with clear operational storytelling' },
+        { id: 'custom', label: '자유 입력', en: '' }
+      ];
+
+      const TRANSITIONS = [
+        {
+          id: 'modular_dark',
+          label: '모듈형 빛·다크 디졸브 (기본 추천)',
+          desc: '어떤 순서로 이어 붙여도 자연스러운 어두운 여운 및 빛의 궤적 전환',
+          en: 'Modular seamless edit handles: begin from a subtle dark vignette with emerging glowing orange/cyan light trails, and end with smooth camera momentum fading gently into dark atmospheric depth so clips connect effortlessly in any order.'
+        },
+        {
+          id: 'zoom_match',
+          label: '줌 매치컷 (Zoom Match-cut)',
+          desc: '카메라 전진/후진 관성을 활용한 속도감 있는 연결',
+          en: 'Dynamic zoom match-cut continuity: maintain smooth forward/backward camera inertia at both entry and exit frames for high-energy seamless transitions between clips.'
+        },
+        {
+          id: 'hud_sweep',
+          label: 'HUD 데이터 스윕 (HUD Data Sweep)',
+          desc: '전술 데이터 라인이 화면을 가로지르며 전환',
+          en: 'Tactical HUD data sweep transition: subtle glowing telemetry grid lines and optical light streaks sweep across the start and end frames to bridge consecutive scenes cleanly.'
+        }
+      ];
+
+      const COMPOSITIONS_BY_TOPIC = {
+        c5isr: [
+          { id: 'c5_aerial', label: '육·해·공 통합 전장 조감도 (Wide Aerial)', en: 'a sweeping wide aerial God\'s-eye view of an integrated land, sea, and air battlefield connected by glowing tactical data links' },
+          { id: 'c5_hud', label: '지휘통제실 오버더숄더 + 홀로그램 HUD', en: 'an over-the-shoulder cinematic shot inside a futuristic command center focusing on a translucent 3D holographic battlefield HUD' },
+          { id: 'c5_track', label: '센서→데이터 링크 고속 트래킹 샷', en: 'a high-speed dynamic tracking shot following glowing real-time sensor data streams from military platforms into a unified network' },
+          { id: 'c5_split', label: '다중 분할 화면(Split-screen) 모니터링', en: 'a sleek tactical multi-screen monitoring composition displaying synchronized multi-domain intelligence feeds' }
+        ],
+        ew_cuas: [
+          { id: 'ew_low', label: '드론 군집 접근 로우앵글(Low-angle)', en: 'a tense low-angle shot looking up at an approaching hostile drone swarm against a dark twilight sky' },
+          { id: 'ew_jam', label: '전자기파/재밍(Jamming) 파동 클로즈업', en: 'a dramatic close-up visualizing subtle high-tech electromagnetic jamming waves neutralizing airborne threats' },
+          { id: 'ew_pov', label: '레이더·요격체계 락온(Lock-on) 1인칭 시점', en: 'a precision first-person optical targeting POV of an active radar and counter-UAS interception system locking onto targets' },
+          { id: 'ew_ir', label: '야간 적외선/열화상 전술 오버레이', en: 'a crisp night-vision and thermal infrared tactical overlay shot highlighting signal detection and interception' }
+        ],
+        space_isr: [
+          { id: 'sp_pan', label: '저궤도(LEO) 위성 군집 측면 패닝 샷', en: 'a majestic lateral panning shot of a SAR micro-satellite constellation gliding in Low Earth Orbit with Earth\'s glowing curvature in the background' },
+          { id: 'sp_scan', label: '위성→지상 SAR 레이더 빔 스캔 탑다운', en: 'a dramatic top-down orbital view showing precision SAR radar beams scanning the Earth\'s surface through cloud cover' },
+          { id: 'sp_macro', label: '태양전지판·안테나 전개 매크로 클로즈업', en: 'an ultra-detailed macro close-up of a military satellite unfolding its solar arrays and precision SAR antenna in space' },
+          { id: 'sp_zoom', label: '우주 궤도→지상 목표물 초고속 줌인(Match-cut)', en: 'a hyper-fast orbital match-cut zoom descending from space satellites straight down to a high-resolution tactical ground target' }
+        ],
+        intro_ending: [
+          { id: 'ie_center', label: '다크 배경 속 빛의 선이 모이는 센터 구도', en: 'a symmetrical centered composition where sleek orange and cyan light trails converge in a deep dark studio atmosphere' },
+          { id: 'ie_orbit', label: '지구 궤도→전장 시네마틱 줌인/줌아웃', en: 'a grand cinematic zoom transitioning between Earth\'s orbit and a high-tech connected defense landscape' },
+          { id: 'ie_montage', label: '주요 무기체계 파노라마 몽타주 구도', en: 'a sweeping panoramic showcase composition featuring silhouetted next-generation satellites, naval vessels, and defense systems' }
+        ],
+        custom: [
+          { id: 'cu_wide', label: '와이드 샷 (Wide Shot)', en: 'a grand cinematic wide establishing shot emphasizing scale and environment' },
+          { id: 'cu_med', label: '미디엄 샷 (Medium Shot)', en: 'a balanced medium shot focusing on defense hardware and operational detail' },
+          { id: 'cu_close', label: '클로즈업 (Close-up)', en: 'a dramatic macro close-up highlighting precision engineering and textures' },
+          { id: 'cu_track', label: '트래킹 샷 (Tracking Shot)', en: 'a smooth high-speed tracking shot following the subject\'s dynamic motion' },
+          { id: 'cu_drone', label: '드론 조감도 (Drone Aerial)', en: 'a sweeping cinematic drone aerial shot overlooking the entire scene' }
+        ]
+      };
+
+      const VOICE_TONES = [
+        {
+          id: 'deep',
+          label: '신뢰감 있는 중저음',
+          desc: '방산 브랜드 필름·핵심 기술 강조에 적합한 묵직한 톤',
+          en: 'authoritative, deep, trustworthy, and resonant tone',
+          rate: 0.92,
+          pitch: 0.85
+        },
+        {
+          id: 'docu',
+          label: '차분한 다큐멘터리',
+          desc: '체계 구조·운용 개념을 설득력 있게 전달하는 안정적 톤',
+          en: 'calm, informative, steady documentary narration tone',
+          rate: 0.96,
+          pitch: 0.95
+        },
+        {
+          id: 'dynamic',
+          label: '역동적·강렬한 홍보',
+          desc: '차기 사업·미래 전장 비전을 속도감 있게 어필하는 톤',
+          en: 'dynamic, energetic, bold, and inspiring promotional tone',
+          rate: 1.06,
+          pitch: 1.05
+        },
+        {
+          id: 'briefing',
+          label: '명확한 브리핑',
+          desc: '사업 소개·제원 및 성과 전달에 최적화된 또렷한 톤',
+          en: 'crisp, articulate, professional briefing tone',
+          rate: 1.0,
+          pitch: 1.0
+        }
+      ];
+
+      // --- State ---
+      const state = {
+        part: '본영상',
+        introEndingScene: '',
+        topicId: 'c5isr',
+        customTopic: '',
+        purposeId: 'tech',
+        customPurpose: '',
+        transitionId: 'modular_dark',
+        selectedComps: [], // Array of composition objects in order
+        sceneDescription: '',
+        additionalNotes: '',
+        ttsEnabled: true,
+        ttsGender: '남성',
+        ttsToneId: 'deep',
+        ttsScript: ''
+      };
+
+      // --- DOM Elements ---
+      const els = {
+        safeZoneBadge: document.getElementById('safeZoneBadge'),
+        safeZoneDot: document.getElementById('safeZoneDot'),
+        safeZoneText: document.getElementById('safeZoneText'),
+        partBtns: document.querySelectorAll('.part-btn'),
+        introEndingBox: document.getElementById('introEndingBox'),
+        introEndingScene: document.getElementById('introEndingScene'),
+        topicOptions: document.getElementById('topicOptions'),
+        customTopicWrapper: document.getElementById('customTopicWrapper'),
+        customTopicInput: document.getElementById('customTopicInput'),
+        purposeOptions: document.getElementById('purposeOptions'),
+        customPurposeWrapper: document.getElementById('customPurposeWrapper'),
+        customPurposeInput: document.getElementById('customPurposeInput'),
+        transitionOptions: document.getElementById('transitionOptions'),
+        currentTopicLabel: document.getElementById('currentTopicLabel'),
+        compositionOptions: document.getElementById('compositionOptions'),
+        selectedCompCount: document.getElementById('selectedCompCount'),
+        selectedCompList: document.getElementById('selectedCompList'),
+        clearCompBtn: document.getElementById('clearCompBtn'),
+        sceneDescription: document.getElementById('sceneDescription'),
+        additionalNotes: document.getElementById('additionalNotes'),
+        ttsToggle: document.getElementById('ttsToggle'),
+        ttsConfigArea: document.getElementById('ttsConfigArea'),
+        ttsOffNotice: document.getElementById('ttsOffNotice'),
+        genderBtns: document.querySelectorAll('.gender-btn'),
+        toneOptions: document.getElementById('toneOptions'),
+        ttsScript: document.getElementById('ttsScript'),
+        ttsDurationBadge: document.getElementById('ttsDurationBadge'),
+        previewTtsBtn: document.getElementById('previewTtsBtn'),
+        stopTtsBtn: document.getElementById('stopTtsBtn'),
+        ttsStatusMsg: document.getElementById('ttsStatusMsg'),
+        generateBtn: document.getElementById('generateBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        enOutput: document.getElementById('enOutput'),
+        krOutput: document.getElementById('krOutput'),
+        copyEnBtn: document.getElementById('copyEnBtn'),
+        copyKrBtn: document.getElementById('copyKrBtn'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toastMessage')
+      };
+
+      // --- Toast Helper ---
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.toast.classList.remove('opacity-0', 'translate-y-3');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.add('opacity-0', 'translate-y-3');
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      // --- Clipboard Helper (iframe-safe) ---
+      function copyText(textareaEl, label) {
+        try {
+          textareaEl.select();
+          textareaEl.setSelectionRange(0, 99999);
+          document.execCommand('copy');
+          window.getSelection().removeAllRanges();
+          showToast(`${label} 복사되었습니다.`);
+        } catch (err) {
+          showToast('복사에 실패했습니다. 직접 선택해 복사해 주세요.');
+        }
+      }
+
+      // --- Render Functions ---
+      function renderPartUI() {
+        els.partBtns.forEach(btn => {
+          const isSelected = btn.dataset.part === state.part;
+          btn.className = `part-btn px-3 py-2.5 rounded-xl border text-sm font-semibold transition-all cursor-pointer ${
+            isSelected
+              ? 'bg-hanwha/15 border-hanwha text-white shadow-sm shadow-hanwha/20'
+              : 'bg-navy-950 border-slate-700/80 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+          }`;
+        });
+
+        const isMain = state.part === '본영상';
+        if (isMain) {
+          els.safeZoneBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-medium transition-colors';
+          els.safeZoneDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          els.safeZoneText.textContent = '좌측 상단 한화 로고 여백(Safe Zone) 확보 ON';
+          els.introEndingBox.classList.add('hidden');
+        } else {
+          els.safeZoneBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-navy-800 text-slate-400 text-xs font-medium transition-colors';
+          els.safeZoneDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+          els.safeZoneText.textContent = '좌측 상단 로고 여백 OFF (인트로/엔딩 제외)';
+          els.introEndingBox.classList.remove('hidden');
+        }
+      }
+
+      function renderTopics() {
+        els.topicOptions.innerHTML = TOPICS.map((t, idx) => {
+          const active = state.topicId === t.id;
+          return `
+            <button type="button" data-topic="${t.id}" class="text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition-all cursor-pointer flex items-center gap-2 ${
+              active
+                ? 'bg-hanwha/15 border-hanwha text-white'
+                : 'bg-navy-950 border-slate-700/80 text-slate-300 hover:border-slate-500'
+            }">
+              <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                active ? 'bg-hanwha text-white' : 'bg-navy-800 text-slate-400'
+              }">${idx + 1}</span>
+              <span class="truncate">${t.label}</span>
+            </button>
+          `;
+        }).join('');
+
+        els.topicOptions.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.topicId !== btn.dataset.topic) {
+              state.topicId = btn.dataset.topic;
+              state.selectedComps = []; // Reset compositions when topic changes
+              renderTopics();
+              renderCompositions();
+              generatePrompts();
+            }
+          });
+        });
+
+        els.customTopicWrapper.classList.toggle('hidden', state.topicId !== 'custom');
+      }
+
+      function renderPurposes() {
+        els.purposeOptions.innerHTML = PURPOSES.map(p => {
+          const active = state.purposeId === p.id;
+          return `
+            <button type="button" data-purpose="${p.id}" class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+              active
+                ? 'bg-hanwha/15 border-hanwha text-white'
+                : 'bg-navy-950 border-slate-700/80 text-slate-300 hover:border-slate-500'
+            }">
+              ${p.label}
+            </button>
+          `;
+        }).join('');
+
+        els.purposeOptions.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.purposeId = btn.dataset.purpose;
+            renderPurposes();
+            generatePrompts();
+          });
+        });
+
+        els.customPurposeWrapper.classList.toggle('hidden', state.purposeId !== 'custom');
+      }
+
+      function renderTransitions() {
+        els.transitionOptions.innerHTML = TRANSITIONS.map(tr => {
+          const active = state.transitionId === tr.id;
+          return `
+            <button type="button" data-tr="${tr.id}" class="text-left p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
+              active
+                ? 'bg-tactical-cyanSoft border-tactical-cyan text-white'
+                : 'bg-navy-950 border-slate-700/80 text-slate-300 hover:border-slate-500'
+            }">
+              <div class="text-xs font-bold mb-1 ${active ? 'text-tactical-cyan' : 'text-slate-200'}">${tr.label}</div>
+              <div class="text-[11px] leading-snug text-slate-400">${tr.desc}</div>
+            </button>
+          `;
+        }).join('');
+
+        els.transitionOptions.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.transitionId = btn.dataset.tr;
+            renderTransitions();
+            generatePrompts();
+          });
+        });
+      }
+
+      function renderCompositions() {
+        const currentTopicObj = TOPICS.find(t => t.id === state.topicId);
+        els.currentTopicLabel.textContent = currentTopicObj ? currentTopicObj.label : '';
+
+        const list = COMPOSITIONS_BY_TOPIC[state.topicId] || COMPOSITIONS_BY_TOPIC.custom;
+
+        els.compositionOptions.innerHTML = list.map(comp => {
+          const orderIdx = state.selectedComps.findIndex(c => c.id === comp.id);
+          const isSelected = orderIdx !== -1;
+          return `
+            <button type="button" data-comp-id="${comp.id}" class="text-left px-3.5 py-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer flex items-center justify-between gap-2 ${
+              isSelected
+                ? 'bg-hanwha/15 border-hanwha text-white'
+                : 'bg-navy-950 border-slate-700/80 text-slate-300 hover:border-slate-500'
+            }">
+              <span class="leading-snug">${comp.label}</span>
+              ${
+                isSelected
+                  ? `<span class="w-5 h-5 rounded-full bg-hanwha text-white text-[11px] font-bold flex items-center justify-center shrink-0">${orderIdx + 1}</span>`
+                  : `<span class="w-5 h-5 rounded-full bg-navy-800 text-slate-500 text-[11px] flex items-center justify-center shrink-0">+</span>`
+              }
+            </button>
+          `;
+        }).join('');
+
+        els.compositionOptions.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const compId = btn.dataset.compId;
+            const existingIdx = state.selectedComps.findIndex(c => c.id === compId);
+            if (existingIdx !== -1) {
+              state.selectedComps.splice(existingIdx, 1);
+            } else {
+              const found = list.find(c => c.id === compId);
+              if (found) state.selectedComps.push(found);
+            }
+            renderCompositions();
+            generatePrompts();
+          });
+        });
+
+        // Render ordered selected list
+        els.selectedCompCount.textContent = state.selectedComps.length;
+        if (state.selectedComps.length === 0) {
+          els.selectedCompList.innerHTML = `<p class="text-xs text-slate-500 py-1">선택된 구도가 없습니다. 위에서 구도를 클릭해 순서를 구성하세요.</p>`;
+        } else {
+          els.selectedCompList.innerHTML = state.selectedComps.map((c, idx) => `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-navy-900 border border-slate-700/80">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-md bg-hanwha text-white text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <span class="text-xs text-slate-200 truncate">${c.label}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded bg-navy-800 hover:bg-navy-700 text-slate-300 disabled:opacity-30 text-[10px] cursor-pointer" title="위로">▲</button>
+                <button type="button" data-action="down" data-idx="${idx}" ${idx === state.selectedComps.length - 1 ? 'disabled' : ''} class="p-1 rounded bg-navy-800 hover:bg-navy-700 text-slate-300 disabled:opacity-30 text-[10px] cursor-pointer" title="아래로">▼</button>
+                <button type="button" data-action="remove" data-idx="${idx}" class="p-1 rounded bg-navy-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400 text-xs leading-none cursor-pointer" title="삭제">×</button>
+              </div>
+            </div>
+          `).join('');
+
+          els.selectedCompList.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.dataset.idx);
+              const action = btn.dataset.action;
+              if (action === 'up' && idx > 0) {
+                [state.selectedComps[idx - 1], state.selectedComps[idx]] = [state.selectedComps[idx], state.selectedComps[idx - 1]];
+              } else if (action === 'down' && idx < state.selectedComps.length - 1) {
+                [state.selectedComps[idx + 1], state.selectedComps[idx]] = [state.selectedComps[idx], state.selectedComps[idx + 1]];
+              } else if (action === 'remove') {
+                state.selectedComps.splice(idx, 1);
+              }
+              renderCompositions();
+              generatePrompts();
+            });
+          });
+        }
+      }
+
+      function renderTtsUI() {
+        els.ttsConfigArea.classList.toggle('hidden', !state.ttsEnabled);
+        els.ttsOffNotice.classList.toggle('hidden', state.ttsEnabled);
+
+        els.genderBtns.forEach(btn => {
+          const active = btn.dataset.gender === state.ttsGender;
+          btn.className = `gender-btn px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+            active ? 'bg-hanwha text-white' : 'text-slate-400 hover:text-slate-200'
+          }`;
+        });
+
+        els.toneOptions.innerHTML = VOICE_TONES.map(t => {
+          const active = state.ttsToneId === t.id;
+          return `
+            <button type="button" data-tone="${t.id}" class="text-left p-3 rounded-xl border transition-all cursor-pointer ${
+              active
+                ? 'bg-hanwha/15 border-hanwha text-white'
+                : 'bg-navy-950 border-slate-700/80 text-slate-300 hover:border-slate-500'
+            }">
+              <div class="text-xs font-bold mb-0.5 ${active ? 'text-white' : 'text-slate-200'}">${t.label}</div>
+              <div class="text-[11px] leading-snug text-slate-400">${t.desc}</div>
+            </button>
+          `;
+        }).join('');
+
+        els.toneOptions.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.ttsToneId = btn.dataset.tone;
+            renderTtsUI();
+            generatePrompts();
+          });
+        });
+
+        updateTtsDuration();
+      }
+
+      function updateTtsDuration() {
+        const cleanText = state.ttsScript.replace(/\s+/g, '');
+        const seconds = cleanText.length > 0 ? (cleanText.length / 4.5).toFixed(1) : '0.0';
+        els.ttsDurationBadge.textContent = `예상 소요: 약 ${seconds}초`;
+      }
+
+      // --- Prompt Generation ---
+      function generatePrompts() {
+        const topicObj = TOPICS.find(t => t.id === state.topicId);
+        const purposeObj = PURPOSES.find(p => p.id === state.purposeId);
+        const transitionObj = TRANSITIONS.find(tr => tr.id === state.transitionId);
+        const toneObj = VOICE_TONES.find(t => t.id === state.ttsToneId);
+
+        const topicKr = state.topicId === 'custom' ? (state.customTopic.trim() || '사용자 지정 방산 주제') : topicObj.label;
+        const topicEn = state.topicId === 'custom' ? (state.customTopic.trim() || 'Custom Next-Generation Defense Technology') : topicObj.en;
+
+        const purposeKr = state.purposeId === 'custom' ? (state.customPurpose.trim() || '사용자 지정 목적') : purposeObj.label;
+        const purposeEn = state.purposeId === 'custom' ? (state.customPurpose.trim() || 'specialized defense promotional showcase') : purposeObj.en;
+
+        const partEnMap = { '인트로': 'Intro Opening Sequence', '본영상': 'Main Feature Sequence', '엔딩': 'Ending Closing Sequence' };
+        const partEn = partEnMap[state.part] || 'Main Feature Sequence';
+
+        // Camera sequence string
+        let cameraEn = 'Cinematic stabilized defense documentary camera movement with balanced framing.';
+        if (state.selectedComps.length === 1) {
+          cameraEn = `Captured with ${state.selectedComps[0].en}.`;
+        } else if (state.selectedComps.length === 2) {
+          cameraEn = `Starting with ${state.selectedComps[0].en}, smoothly transitioning into ${state.selectedComps[1].en}.`;
+        } else if (state.selectedComps.length >= 3) {
+          const first = state.selectedComps[0].en;
+          const last = state.selectedComps[state.selectedComps.length - 1].en;
+          const mids = state.selectedComps.slice(1, -1).map(c => c.en).join(', then gliding into ');
+          cameraEn = `Starting with ${first}, smoothly transitioning into ${mids}, and culminating in ${last}.`;
+        }
+
+        // Scene details
+        const sceneParts = [];
+        if ((state.part === '인트로' || state.part === '엔딩') && state.introEndingScene.trim()) {
+          sceneParts.push(`Key ${state.part === '인트로' ? 'Intro' : 'Ending'} Visual: ${state.introEndingScene.trim()}.`);
+        }
+        if (state.sceneDescription.trim()) {
+          sceneParts.push(`Scene Details: ${state.sceneDescription.trim()}.`);
+        }
+        const sceneEnText = sceneParts.length > 0 ? ' ' + sceneParts.join(' ') : '';
+
+        // Safe zone (Only for 본영상)
+        const safeZoneEn = state.part === '본영상'
+          ? `\n[Composition & Safe Zone] Leave a clean, dark, unobstructed safe zone in the top-left corner for post-production Hanwha brand logo placement.`
+          : '';
+
+        // Audio / Korean TTS
+        const genderEn = state.ttsGender === '남성' ? 'Male' : 'Female';
+        let audioEn = '';
+        if (state.ttsEnabled) {
+          const scriptPart = state.ttsScript.trim()
+            ? ` Korean Script: "${state.ttsScript.trim()}".`
+            : ' (Sync with consistent Korean voiceover track.)';
+          audioEn = `[Audio & Korean Voiceover Lock] Consistent native Korean (ko-KR) ${genderEn} narrator with an ${toneObj.en}, maintaining identical vocal timbre and pacing across all clips.${scriptPart} Subtle deep cinematic ambient rumble and high-tech telemetry SFX underneath.`;
+        } else {
+          audioEn = `[Audio / SFX Only] Deep cinematic ambient rumble, subtle high-tech radar, telemetry, and realistic defense mechanical sound effects. No spoken dialogue.`;
+        }
+
+        // Additional notes
+        const addNotesEn = state.additionalNotes.trim()
+          ? `\n[Additional Directives] ${state.additionalNotes.trim()}`
+          : '';
+
+        // Final English Prompt
+        const enPrompt = `[Scene & Objective] Cinematic defense promo video for ${purposeEn} (${partEn}). Topic: ${topicEn}.${sceneEnText}
+[Camera Sequence] ${cameraEn}
+[Visual Style Lock] High-tech defense documentary aesthetic inspired by Hanwha Systems and Hanwha Aerospace. Dark navy and charcoal color palette with subtle glowing orange accent lighting, photorealistic 8K, 24fps, 16:9 widescreen, volumetric lighting, ultra-sharp military hardware details.${safeZoneEn}
+[Continuity & Transition] ${transitionObj.en}
+${audioEn}${addNotesEn}`;
+
+        els.enOutput.value = enPrompt;
+
+        // Final Korean Keyword Summary
+        const compKr = state.selectedComps.length > 0
+          ? state.selectedComps.map((c, i) => `(${i + 1}) ${c.label}`).join(' → ')
+          : '미선택 (기본 시네마틱 구도)';
+
+        const logoKr = state.part === '본영상'
+          ? '좌측 상단 한화 로고 여백(Safe Zone) 확보 ON'
+          : '좌측 상단 여백 OFF (인트로/엔딩 제외)';
+
+        const cleanChars = state.ttsScript.replace(/\s+/g, '').length;
+        const estSec = cleanChars > 0 ? (cleanChars / 4.5).toFixed(1) : '0.0';
+        const ttsKr = state.ttsEnabled
+          ? `한국어(ko-KR) ${state.ttsGender} / ${toneObj.label}${state.ttsScript.trim() ? ` | "${state.ttsScript.trim()}" (약 ${estSec}초)` : ' (대본 미입력)'}`
+          : 'OFF (배경음·효과음 SFX 전용)';
+
+        const summaryLines = [
+          `• 브랜드(고정): 한화시스템 / 한화에어로스페이스`,
+          `• 파트 / 목적: [${state.part}] / [${purposeKr}]`,
+          `• 주제: ${topicKr}`,
+          `• 구도 순서: ${compKr}`,
+          `• 로고 세팅: ${logoKr}`,
+          `• 전환 스타일: ${transitionObj.label}`,
+          `• 비주얼 락: 다크 네이비·차콜 / 오렌지 포인트 / 8K 24fps 시네마틱`
+        ];
+
+        if ((state.part === '인트로' || state.part === '엔딩') && state.introEndingScene.trim()) {
+          summaryLines.push(`• ${state.part} 핵심 장면: ${state.introEndingScene.trim()}`);
+        }
+        if (state.sceneDescription.trim()) {
+          summaryLines.push(`• 장면 구상: ${state.sceneDescription.trim()}`);
+        }
+        if (state.additionalNotes.trim()) {
+          summaryLines.push(`• 추가 사항: ${state.additionalNotes.trim()}`);
+        }
+        summaryLines.push(`• TTS / 오디오: ${ttsKr}`);
+
+        els.krOutput.value = summaryLines.join('\n');
+      }
+
+      // --- Web Speech API Preview ---
+      function playTtsPreview() {
+        if (!('speechSynthesis' in window)) {
+          els.ttsStatusMsg.textContent = '이 브라우저는 음성 미리듣기를 지원하지 않습니다.';
+          return;
+        }
+        const text = state.ttsScript.trim();
+        if (!text) {
+          showToast('미리듣기할 한국어 대본을 먼저 입력해 주세요.');
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ko-KR';
+
+        const toneObj = VOICE_TONES.find(t => t.id === state.ttsToneId) || VOICE_TONES[0];
+        utter.rate = toneObj.rate;
+        // Adjust pitch slightly based on gender preference
+        utter.pitch = state.ttsGender === '남성' ? Math.max(0.65, toneObj.pitch - 0.12) : Math.min(1.3, toneObj.pitch + 0.12);
+
+        const voices = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith('ko'));
+        if (voices.length > 0) {
+          utter.voice = voices[0];
+        }
+
+        utter.onstart = () => {
+          els.ttsStatusMsg.textContent = '한국어 음성 미리듣기 재생 중...';
+        };
+        utter.onend = () => {
+          els.ttsStatusMsg.textContent = '';
+        };
+        utter.onerror = () => {
+          els.ttsStatusMsg.textContent = '재생 중 오류가 발생했습니다.';
+        };
+
+        window.speechSynthesis.speak(utter);
+      }
+
+      // --- Event Listeners ---
+      els.partBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.part = btn.dataset.part;
+          renderPartUI();
+          generatePrompts();
+        });
+      });
+
+      els.introEndingScene.addEventListener('input', e => {
+        state.introEndingScene = e.target.value;
+        generatePrompts();
+      });
+
+      els.customTopicInput.addEventListener('input', e => {
+        state.customTopic = e.target.value;
+        generatePrompts();
+      });
+
+      els.customPurposeInput.addEventListener('input', e => {
+        state.customPurpose = e.target.value;
+        generatePrompts();
+      });
+
+      els.clearCompBtn.addEventListener('click', () => {
+        state.selectedComps = [];
+        renderCompositions();
+        generatePrompts();
+      });
+
+      els.sceneDescription.addEventListener('input', e => {
+        state.sceneDescription = e.target.value;
+        generatePrompts();
+      });
+
+      els.additionalNotes.addEventListener('input', e => {
+        state.additionalNotes = e.target.value;
+        generatePrompts();
+      });
+
+      els.ttsToggle.addEventListener('change', e => {
+        state.ttsEnabled = e.target.checked;
+        if (!state.ttsEnabled && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        renderTtsUI();
+        generatePrompts();
+      });
+
+      els.genderBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.ttsGender = btn.dataset.gender;
+          renderTtsUI();
+          generatePrompts();
+        });
+      });
+
+      els.ttsScript.addEventListener('input', e => {
+        state.ttsScript = e.target.value;
+        updateTtsDuration();
+        generatePrompts();
+      });
+
+      els.previewTtsBtn.addEventListener('click', playTtsPreview);
+      els.stopTtsBtn.addEventListener('click', () => {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        els.ttsStatusMsg.textContent = '';
+      });
+
+      els.generateBtn.addEventListener('click', () => {
+        generatePrompts();
+        showToast('프롬프트가 최신 설정으로 갱신되었습니다.');
+      });
+
+      els.resetBtn.addEventListener('click', () => {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        state.part = '본영상';
+        state.introEndingScene = '';
+        state.topicId = 'c5isr';
+        state.customTopic = '';
+        state.purposeId = 'tech';
+        state.customPurpose = '';
+        state.transitionId = 'modular_dark';
+        state.selectedComps = [];
+        state.sceneDescription = '';
+        state.additionalNotes = '';
+        state.ttsEnabled = true;
+        state.ttsGender = '남성';
+        state.ttsToneId = 'deep';
+        state.ttsScript = '';
+
+        els.introEndingScene.value = '';
+        els.customTopicInput.value = '';
+        els.customPurposeInput.value = '';
+        els.sceneDescription.value = '';
+        els.additionalNotes.value = '';
+        els.ttsToggle.checked = true;
+        els.ttsScript.value = '';
+        els.ttsStatusMsg.textContent = '';
+
+        initUI();
+        showToast('모든 입력 항목이 초기화되었습니다.');
+      });
+
+      els.copyEnBtn.addEventListener('click', () => copyText(els.enOutput, '영문 프롬프트가'));
+      els.copyKrBtn.addEventListener('click', () => copyText(els.krOutput, '한국어 요약본이'));
+
+      // --- Initialize ---
+      function initUI() {
+        renderPartUI();
+        renderTopics();
+        renderPurposes();
+        renderTransitions();
+        renderCompositions();
+        renderTtsUI();
+        generatePrompts();
+      }
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = () => {};
+      }
+
+      initUI();
+    })();
+  </script>
+</body>
+</html>
